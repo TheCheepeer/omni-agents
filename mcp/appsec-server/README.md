@@ -39,9 +39,29 @@ appsec-mcp
 
 ## Client Registration
 
-> **Note on `omni-agents` CLI configuration:** The root `config.example.json` configures only the `omni-agents` CLI itself (language, repository URL, update checks) and does not register MCP servers. Register `appsec-server` directly in your AI coding assistant's native MCP configuration file.
+### Recommended: Automatic Configuration via `omni-agents`
 
-Replace `/absolute/path/to/omni-agents/mcp/appsec-server` with the actual absolute path on your machine.
+You do **not** need to hand-edit JSON files or paths. Install the server from the catalog and let `omni-agents` generate and merge the exact native MCP configuration for every active tool in your workspace (preserving any existing user-defined MCP servers):
+
+```bash
+# 1. Download appsec-server into Documents/omni-agents/ext/mcp/ (once)
+omni --ext-install mcp/appsec-server
+
+# 2. Configure any project automatically (e.g. Kiro, Cursor, Claude Code, OpenCode, Copilot, Antigravity)
+omni /path/to/project --tools kiro --mcps appsec-server --sync
+```
+
+Or use the interactive TUI:
+1. Open `[e] Remote Extensions` -> `[1] Download` -> `[4] MCP Servers` -> install `appsec-server`.
+2. Open `[4] MCP Servers` in the main menu, toggle `appsec-server`, and press `s` to save.
+
+`omni-agents` automatically resolves `{server_dir}` and scopes `APPSEC_ALLOWED_ROOTS` to `{workspace}` in each tool's native file (`.kiro/settings/mcp.json`, `.cursor/mcp.json`, `.mcp.json`, `opencode.json`, `.vscode/mcp.json`, or `.agents/mcp.json`).
+
+---
+
+### Manual Registration (Optional)
+
+If you prefer registering `appsec-server` manually without `omni-agents`, replace `/absolute/path/to/omni-agents/mcp/appsec-server` with the actual absolute path on your machine.
 
 ### Google Antigravity
 

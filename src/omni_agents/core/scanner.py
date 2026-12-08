@@ -9,15 +9,17 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from omni_agents.core.mcp_sync import load_mcp_manifest
 from omni_agents.env_paths import is_dev_mode
 from omni_agents.targets.base import parse_frontmatter
 
 
 def _scan_source_directory(source_dir: Path) -> dict[str, Any]:
-    """Scans a directory containing skills/, agents/, and/or rules/ folders."""
+    """Scans a directory containing skills/, agents/, rules/, and/or mcp/ folders."""
     skills_map: dict[str, dict[str, dict[str, Any]]] = {}
     agents_map: dict[str, dict[str, Any]] = {}
     rules_map: dict[str, dict[str, Any]] = {}
+    mcps_map: dict[str, dict[str, Any]] = {}
 
     # 1. Skills
     skills_dir = source_dir / "skills"
@@ -109,7 +111,31 @@ def _scan_source_directory(source_dir: Path) -> dict[str, Any]:
                     "dir_path": item.parent.resolve(),
                 }
 
-    return {"skills": skills_map, "agents": agents_map, "rules": rules_map}
+    # 4. MCP Servers (Supports mcp/<server>/omni-mcp.json, mcp/<server>/mcp.json, and mcp/*.json)
+    mcp_dir = source_dir / "mcp"
+    if mcp_dir.exists() and mcp_dir.is_dir():
+        for item in sorted(mcp_dir.iterdir()):
+            if item.name.startswith("."):
+                continue
+            if item.is_dir():
+                for candidate in ("omni-mcp.json", "mcp.json"):
+                    manifest_path = item / candidate
+                    if manifest_path.is_file():
+                        parsed = load_mcp_manifest(manifest_path, default_id=item.name)
+                        if parsed:
+                            mcps_map[parsed["id"]] = parsed
+                        break
+            elif item.is_file() and item.suffix == ".json":
+                parsed = load_mcp_manifest(item, default_id=item.stem)
+                if parsed:
+                    mcps_map[parsed["id"]] = parsed
+
+    return {
+        "skills": skills_map,
+        "agents": agents_map,
+        "rules": rules_map,
+        "mcps": mcps_map,
+    }
 
 
 def _format_layer_data(layer_raw: dict[str, Any]) -> dict[str, Any]:
@@ -123,6 +149,9 @@ def _format_layer_data(layer_raw: dict[str, Any]) -> dict[str, Any]:
         "skills_by_category": skills_by_cat,
         "agents": sorted(layer_raw["agents"].values(), key=lambda x: str(x["id"])),
         "rules": sorted(layer_raw["rules"].values(), key=lambda x: str(x["id"])),
+        "mcps": sorted(
+            layer_raw.get("mcps", {}).values(), key=lambda x: str(x["id"])
+        ),
     }
 
 
@@ -136,7 +165,7 @@ def scan_component_sources(
     - 'custom': User personal overrides (Documents/omni-agents/custom)
     - 'merged': Consolidated components across active layers
     """
-    empty_raw: dict[str, Any] = {"skills": {}, "agents": {}, "rules": {}}
+    empty_raw: dict[str, Any] = {"skills": {}, "agents": {}, "rules": {}, "mcps": {}}
 
     is_dev = is_dev_mode(repo_root)
     repo_raw = (
@@ -169,12 +198,14 @@ def scan_component_sources(
     merged_skills: dict[str, dict[str, dict[str, Any]]] = {}
     merged_agents: dict[str, dict[str, Any]] = {}
     merged_rules: dict[str, dict[str, Any]] = {}
+    merged_mcps: dict[str, dict[str, Any]] = {}
 
     def _merge_layer(layer_data: dict[str, Any]):
         for cat, skills in layer_data["skills"].items():
             merged_skills.setdefault(cat, {}).update(skills)
         merged_agents.update(layer_data["agents"])
         merged_rules.update(layer_data["rules"])
+        merged_mcps.update(layer_data.get("mcps", {}))
 
     _merge_layer(builtin_raw)
     if is_dev:
@@ -186,6 +217,7 @@ def scan_component_sources(
         "skills": merged_skills,
         "agents": merged_agents,
         "rules": merged_rules,
+        "mcps": merged_mcps,
     }
 
     return {

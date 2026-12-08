@@ -34,6 +34,7 @@ When run without arguments, `omni-agents` automatically detects the current work
 | `--agents <list>` | `-a <list>`  | Subagent ID(s) to activate, comma-separated (e.g. `code-reviewer,security-auditor`, or `all`, `none`).         |
 | `--rules <list>`  | `-r <list>`  | Rule profile(s) to apply, comma-separated (e.g. `general,pt-br-dev`, or `all`, `none`).                        |
 | `--skills <list>` | `-s <list>`  | Skill ID(s) or categories to activate (e.g. `testing,git/commit-helper`, or `all`, `none`).                    |
+| `--mcps <list>`   | `-m <list>`  | MCP server ID(s) to configure natively for active tools (e.g. `appsec-server`, or `all`, `none`).              |
 | `--global`        | `-g`         | Legacy global flag (deprecated in v1.0.3; used with `--clean` to unlink legacy machine-wide junctions/symlinks).|
 
 ### Operational Modes
@@ -54,11 +55,12 @@ When run without arguments, `omni-agents` automatically detects the current work
 | `--list-agents`        | Lists all available subagents with descriptions and exits.                                                   |
 | `--list-rules`         | Lists all available rule profiles with descriptions and exits.                                               |
 | `--list-skills`        | Lists all available modular skills grouped by category and exits.                                            |
+| `--list-mcps`          | Lists all available MCP servers across repo, ext, and custom layers and exits.                               |
 | `--list-workspaces`    | Lists all tracked workspace projects across your system and exits.                                           |
 | `--ext-list`           | Lists all remote extensions currently installed in `Documents/omni-agents/ext` and exits.                    |
 | `--ext-add <source>`   | Installs an external package, skill, or agent from Git repository/URL (e.g. `omni add morluto/rea`). Auto-detects all skills & agents in package mode if no `--skill` is passed. |
 | `--ext-check`          | Checks for updates across all installed extensions and outputs status table without modifying files.         |
-| `--ext-install <item>` | Installs a remote extension from GitHub catalog (e.g. `agents/code-reviewer.md` or `skills/testing/pytest`). |
+| `--ext-install <item>` | Installs a remote extension from GitHub catalog (e.g. `agents/code-reviewer.md`, `skills/testing/pytest`, or `mcp/appsec-server`). |
 | `--ext-update`         | Checks and updates installed remote extensions (prompts for confirmation before applying).                    |
 | `--ext-remove <key>`   | Removes an installed remote extension by key.                                                                |
 | `--open-folder`        | Opens personal `Documents/omni-agents` folder in File Explorer (or displays path in headless mode).          |
@@ -85,6 +87,7 @@ When launched interactively, `omni-agents` presents a localized menu:
 │       [1]  Subagents                     Specialized agent personas         │
 │       [2]  Workspace Rules               Architecture rules & standards     │
 │       [3]  Modular Skills                Modular library (stacks, docs...)  │
+│       [4]  MCP Servers                   Automatic MCP config for tools     │
 │       [e]  Remote Extensions             Remote catalog & community packages│
 │       [o]  Personal Folder               Open custom components folder      │
 │       [s]  Synchronize All               Compile and apply to active tools  │

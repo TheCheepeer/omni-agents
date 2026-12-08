@@ -98,6 +98,7 @@ def sync_workspace_cli(
     repo_root: Path,
     current_lang: str = "en",
     app_config: dict[str, Any] | None = None,
+    mcps_arg: str | None = None,
 ) -> None:
     """Executes workspace configuration & sync via CLI flags."""
     if is_default_or_system_path(target_path) and not assume_yes:
@@ -281,6 +282,35 @@ def sync_workspace_cli(
     else:
         selected_skills_dict = state.get("selected_skills", {})
 
+    # MCP Servers
+    available_mcps = scanned.get("mcps", [])
+    if mcps_arg is not None:
+        if mcps_arg.lower() in ("none", "clear", "limpar"):
+            selected_mcp_ids: list[str] = []
+        elif mcps_arg.lower() in ("all", "todos", "todas"):
+            selected_mcp_ids = [m["id"] for m in available_mcps]
+        else:
+            mcp_tokens = [
+                tok.strip()
+                for tok in mcps_arg.replace(";", ",").split(",")
+                if tok.strip()
+            ]
+            selected_mcp_ids = []
+            for tok in mcp_tokens:
+                matched = next(
+                    (m for m in available_mcps if m["id"].lower() == tok.lower()),
+                    None,
+                )
+                if matched:
+                    if matched["id"] not in selected_mcp_ids:
+                        selected_mcp_ids.append(matched["id"])
+                else:
+                    print(
+                        f"[!] Warning: MCP server '{tok}' not found in available MCPs."
+                    )
+    else:
+        selected_mcp_ids = list(state.get("selected_mcps", []))
+
     apply_workspace_to_targets(
         target_path=target_path,
         repo_root=repo_root,
@@ -289,6 +319,7 @@ def sync_workspace_cli(
         selected_agent_ids=selected_agent_ids,
         selected_rule_ids=selected_rule_ids,
         selected_skills_dict=selected_skills_dict,
+        selected_mcp_ids=selected_mcp_ids,
         lang=current_lang,
     )
 
@@ -296,5 +327,7 @@ def sync_workspace_cli(
     state["selected_agents"] = selected_agent_ids
     state["selected_rules"] = selected_rule_ids
     state["selected_skills"] = selected_skills_dict
+    state["selected_mcps"] = selected_mcp_ids
+    state["managed_mcps"] = sorted(set(selected_mcp_ids))
     save_workspace_state(target_path, state)
     print(f"\n[OK] {t('sync_success', current_lang)}")

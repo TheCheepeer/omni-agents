@@ -119,10 +119,18 @@ class CopilotTarget(BaseTarget):
         return True
 
     def clean_workspace(self, target_path: Path, lang: str = "en") -> bool:
+        from omni_agents.core.mcp_sync import clean_target_mcps
+        from .base import load_workspace_state
+
         github_dir = target_path / ".github"
         copilot_file = github_dir / "copilot-instructions.md"
+        state = load_workspace_state(target_path)
+        managed_mcps = set(state.get("managed_mcps", [])) | set(
+            state.get("selected_mcps", [])
+        )
         safe_remove_file(copilot_file)
         safe_remove_tree(github_dir / "skills")
         safe_remove_dir_if_empty(github_dir)
+        clean_target_mcps(self.target_id, target_path, managed_mcps, lang=lang)
         print(f"  [-] {t_target('copilot_clean_done', lang)}")
         return True

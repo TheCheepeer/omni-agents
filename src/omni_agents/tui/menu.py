@@ -25,6 +25,7 @@ from omni_agents.tui.clean_menu import handle_clean_workspace
 from omni_agents.tui.common import clear_screen
 from omni_agents.tui.extensions_menu import handle_remote_extensions
 from omni_agents.tui.language_menu import handle_language_selection
+from omni_agents.tui.mcps_menu import handle_mcps
 from omni_agents.tui.rules_menu import handle_rules
 from omni_agents.tui.skills_menu import handle_skills
 from omni_agents.tui.source_menu import select_component_source
@@ -125,6 +126,7 @@ def run_interactive_loop(
             t("menu_agents", current_lang),
             t("menu_rules", current_lang),
             t("menu_skills", current_lang),
+            t("menu_mcps", current_lang),
             t("menu_ext", current_lang),
             t("menu_custom_folder", current_lang)
             if has_graphical_display()
@@ -260,6 +262,36 @@ def run_interactive_loop(
                         lang=current_lang,
                     )
 
+        elif choice in ("4", "mcp", "mcps"):
+            target_path = confirm_or_choose_project_workspace(
+                target_path, lang=current_lang, omni_docs_dir=omni_docs_dir
+            )
+            target_path = resolve_workspace(
+                target_path, lang=current_lang, omni_docs_dir=omni_docs_dir
+            )
+            if target_path:
+                workspace_state = load_workspace_state(target_path)
+                sources = scan_component_sources(
+                    repo_root, documents_dir=omni_docs_dir
+                )
+                selected_scanned = select_component_source(
+                    "mcps",
+                    sources,
+                    is_dev=is_dev,
+                    omni_docs_dir=omni_docs_dir,
+                    target_path=target_path,
+                    lang=current_lang,
+                )
+                if selected_scanned:
+                    handle_mcps(
+                        target_path,
+                        repo_root,
+                        selected_scanned,
+                        workspace_state,
+                        all_scanned=sources["merged"],
+                        lang=current_lang,
+                    )
+
         elif choice in ("e", "ext", "extensoes", "extensiones", "extensions"):
             handle_remote_extensions(
                 documents_dir=omni_docs_dir,
@@ -314,6 +346,7 @@ def run_interactive_loop(
                     if not active_tools:
                         continue
 
+                scanned = scan_repository(repo_root, documents_dir=omni_docs_dir)
                 apply_workspace_to_targets(
                     target_path=target_path,
                     repo_root=repo_root,
@@ -324,6 +357,7 @@ def run_interactive_loop(
                     if workspace_state.get("selected_rules") is not None
                     else [r["id"] for r in scanned["rules"]],
                     selected_skills_dict=workspace_state.get("selected_skills", {}),
+                    selected_mcp_ids=workspace_state.get("selected_mcps", []),
                     lang=current_lang,
                 )
                 render_banner(t("sync_success", current_lang), level="success")
