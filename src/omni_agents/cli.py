@@ -51,6 +51,7 @@ from omni_agents.updater import (
     __version__,
     check_for_updates,
     prompt_and_upgrade,
+    relaunch_cli,
 )
 
 
@@ -295,26 +296,53 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     if args.update:
-        run_update(is_dev=is_dev, current_lang=current_lang)
+        run_update(is_dev=is_dev, current_lang=current_lang, repo_root=repo_root)
         return 0
 
     if args.list_tools:
         list_tools()
         return 0
 
-    # 2. Automatic background update check on interactive launch
+    is_headless_command = bool(
+        args.list_agents
+        or args.list_rules
+        or args.list_skills
+        or args.list_workspaces
+        or args.open_folder
+        or args.ext_list
+        or args.ext_check
+        or args.ext_add
+        or args.ext_install
+        or args.ext_update
+        or args.ext_remove
+        or args.sync
+        or args.clean
+        or args.is_global
+        or args.agents is not None
+        or args.skills is not None
+        or args.rule_profile is not None
+    )
+
+    # 2. Automatic update check on interactive launch
     if (
         not args.no_update_check
-        and not args.sync
-        and not args.clean
-        and not args.is_global
+        and app_config.get("check_updates_on_launch", True)
+        and not is_headless_command
     ):
         with contextlib.suppress(OSError, TimeoutError):
             up_info = check_for_updates(
-                current_version=__version__, is_dev=is_dev, timeout=1.5
+                current_version=__version__,
+                is_dev=is_dev,
+                timeout=1.5,
+                repo_root=repo_root,
             )
-            if up_info and prompt_and_upgrade(up_info, lang=current_lang):
-                return 0
+            if up_info and prompt_and_upgrade(
+                up_info,
+                lang=current_lang,
+                repo_root=repo_root,
+                relaunch=True,
+            ):
+                return relaunch_cli(raw_args)
 
     scanned = scan_repository(repo_root, documents_dir=omni_docs_dir)
 

@@ -76,6 +76,7 @@
         "repo_label": "Repositorio",
         "update_available_prompt": "\n[!] Nueva versión disponible: {new} (actual: {current})\n    ¿Desea actualizar ahora? [S/n]: ",
         "update_success": "[OK] ¡Actualización completada con éxito! Reinicie el comando 'omni-agents'.",
+        "update_relaunching": "[OK] ¡Actualización completada! Abriendo la nueva versión...",
         "update_failed": "[x] Error al ejecutar la actualización automática.",
         "update_executing": "Ejecutando '{cmd}'...",
         "update_checking": "Comprobando actualizaciones para omni-agents (v{version})...",
