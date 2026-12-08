@@ -149,7 +149,7 @@ def install_extension(
     is_gh_slug = (
         not is_url
         and "/" in raw_target
-        and not raw_target.startswith(("agents/", "rules/", "skills/"))
+        and not raw_target.startswith(("agents/", "rules/", "skills/", "mcp/", "mcps/"))
         and not raw_target.endswith((".md", ".json"))
     )
 
@@ -165,7 +165,13 @@ def install_extension(
 
     clean_target = raw_target.replace("\\", "/").strip("/")
     parts = clean_target.split("/")
-    comp_type = parts[0] if parts[0] in ("agents", "rules", "skills") else None
+    raw_type = parts[0].lower()
+    if raw_type in ("agents", "rules", "skills"):
+        comp_type: str | None = raw_type
+    elif raw_type in ("mcp", "mcps"):
+        comp_type = "mcp"
+    else:
+        comp_type = None
     comp_id = parts[-1]
     cat = parts[1] if comp_type == "skills" and len(parts) > 2 else category
 
@@ -176,6 +182,8 @@ def install_extension(
                 comp_type = "agents"
             elif any(r["id"].lower() == comp_id.lower() for r in tree.get("rules", [])):
                 comp_type = "rules"
+            elif any(m["id"].lower() == comp_id.lower() for m in tree.get("mcps", [])):
+                comp_type = "mcp"
             else:
                 for c_name, c_skills in tree.get("skills_by_category", {}).items():
                     if any(s["id"].lower() == comp_id.lower() for s in c_skills):
@@ -185,7 +193,7 @@ def install_extension(
 
     if not comp_type:
         print(f"[x] Error: Could not identify component type for '{ext_item}'.")
-        print("    Use format: 'agents/<id>.md', 'rules/<id>', 'skills/<cat>/<id>', or Git URL.")
+        print("    Use format: 'agents/<id>.md', 'rules/<id>', 'skills/<cat>/<id>', 'mcp/<id>', or Git URL.")
         return False
 
     print(f"-> Installing remote {comp_type}: {comp_id}...")

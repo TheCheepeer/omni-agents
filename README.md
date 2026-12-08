@@ -243,6 +243,7 @@ omni-agents .
   [1] Subagents for Workspace
   [2] Rules for Workspace
   [3] Modular Skills for Workspace
+  [4] MCP Servers (Automatic MCP config for active tools)
   [e] Remote Extensions (Catalog & Community Packages)
   [w] Set / Change Target Workspace (Recent Projects Switcher)
   [s] Synchronize All (Sync active tools in batch)
@@ -280,8 +281,12 @@ omni-agents /path/to/project --tool all --sync
 omni-agents /path/to/project --tool cursor --clean
 omni-agents /path/to/project --clean  # Remove all
 
-# Configure specific subagents, rules, and skills:
-omni-agents /path/to/project --tools antigravity,claude --agents code-reviewer --sync
+# Configure specific subagents, rules, skills, and MCP servers:
+omni-agents /path/to/project --tools kiro,cursor --agents security-auditor --skills global/appsec-guardrails --mcps appsec-server --sync
+
+# List and install MCP servers from the official catalog:
+omni --ext-install mcp/appsec-server
+omni --list-mcps
 
 # Install external community package (auto-detects and installs all skills and agents in repo):
 omni add https://github.com/morluto/rea

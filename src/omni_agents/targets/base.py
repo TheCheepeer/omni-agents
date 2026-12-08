@@ -330,6 +330,8 @@ def load_workspace_state(target_path: Path) -> dict[str, Any]:
             "selected_agents": [],
             "selected_rules": [],
             "selected_skills": {},
+            "selected_mcps": [],
+            "managed_mcps": [],
             "tools_configured": False,
         }
 
@@ -358,18 +360,24 @@ def load_workspace_state(target_path: Path) -> dict[str, Any]:
             "selected_agents": [],
             "selected_rules": [],
             "selected_skills": {k: sorted(v) for k, v in selected_skills.items()},
+            "selected_mcps": [],
+            "managed_mcps": [],
             "tools_configured": False,
         }
 
     try:
         data = json.loads(state_file.read_text(encoding="utf-8"))
         active = data.get("active_targets", [])
+        selected_mcps = data.get("selected_mcps", [])
+        managed_mcps = data.get("managed_mcps", selected_mcps)
         return {
             "language": data.get("language"),
             "active_targets": active,
             "selected_agents": data.get("selected_agents", []),
             "selected_rules": data.get("selected_rules", []),
             "selected_skills": data.get("selected_skills", {}),
+            "selected_mcps": selected_mcps if isinstance(selected_mcps, list) else [],
+            "managed_mcps": managed_mcps if isinstance(managed_mcps, list) else [],
             "tools_configured": bool(data.get("tools_configured", bool(active))),
         }
     except (json.JSONDecodeError, OSError):
@@ -379,6 +387,8 @@ def load_workspace_state(target_path: Path) -> dict[str, Any]:
             "selected_agents": [],
             "selected_rules": [],
             "selected_skills": {},
+            "selected_mcps": [],
+            "managed_mcps": [],
             "tools_configured": False,
         }
 

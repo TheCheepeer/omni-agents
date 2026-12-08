@@ -58,6 +58,18 @@ def list_skills(scanned: dict[str, Any]) -> None:
             print(f"    * {item['id']:<24}{desc_str}")
 
 
+def list_mcps(scanned: dict[str, Any]) -> None:
+    """Lists available MCP servers."""
+    mcps = scanned.get("mcps", [])
+    print("\nAvailable MCP Servers:")
+    if not mcps:
+        print("  (None found)")
+    for m in mcps:
+        desc = m.get("description", "")
+        desc_str = f" - {desc[:70]}..." if desc else ""
+        print(f"  * {m['id']:<28}{desc_str}")
+
+
 def list_workspaces(omni_docs_dir: Any = None, lang: str = "en") -> None:
     """Lists all tracked workspaces and their configured AI tools."""
     from omni_agents.core.workspace import load_tracked_workspaces

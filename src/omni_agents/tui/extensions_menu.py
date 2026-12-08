@@ -112,6 +112,7 @@ def handle_remote_extensions(
                 ("1", t("menu_agents_short", lang), t("remote_available", lang, count=len(tree["agents"]))),
                 ("2", t("menu_rules_short", lang), t("remote_available", lang, count=len(tree["rules"]))),
                 ("3", t("menu_skills_short", lang), t("remote_available", lang, count=total_skills_count)),
+                ("4", t("menu_mcps_short", lang), t("remote_available", lang, count=len(tree.get("mcps", [])))),
                 ("v", t("ext_menu_back", lang), t("cancel", lang)),
             ]
 
@@ -255,6 +256,48 @@ def handle_remote_extensions(
                         t("ext_download_ok", lang, item=s_id)
                         if ok
                         else t("ext_download_fail", lang, item=s_id)
+                    )
+                    render_banner(msg, level="success" if ok else "error")
+                    press_enter_to_continue(t("press_enter", lang))
+
+            elif sub_choice == "4":
+                remote_mcps = tree.get("mcps", [])
+                items_table = Table(box=None, show_header=False, padding=(0, 1), expand=True)
+                items_table.add_column("Index", style="dim", width=6, justify="right")
+                items_table.add_column("Status", width=6)
+                items_table.add_column("Name", style="bold white")
+
+                for idx, m in enumerate(remote_mcps, 1):
+                    is_in = f"mcp/{m['id']}" in installed
+                    status = (
+                        f"[bold {COLOR_SUCCESS}]\\[x][/bold {COLOR_SUCCESS}]"
+                        if is_in
+                        else f"[{COLOR_MUTED}]\\[ ][/{COLOR_MUTED}]"
+                    )
+                    items_table.add_row(escape(f"[{idx}]"), status, escape(m["id"]))
+
+                panel = Panel(
+                    items_table,
+                    title=f"[bold white]{escape(t('remote_mcps_title', lang))}[/bold white]",
+                    box=box.ROUNDED,
+                    border_style="dim cyan",
+                    padding=(1, 1),
+                )
+                console.print(panel)
+
+                sel = get_styled_choice(t("ext_prompt_download", lang))
+                if sel.isdigit() and 1 <= int(sel) <= len(remote_mcps):
+                    target_mcp = remote_mcps[int(sel) - 1]["id"]
+                    render_banner(
+                        t("ext_downloading", lang, item=target_mcp), level="info"
+                    )
+                    ok = install_remote_component(
+                        "mcp", target_mcp, config, ext_dir, tree_data=tree
+                    )
+                    msg = (
+                        t("ext_download_ok", lang, item=target_mcp)
+                        if ok
+                        else t("ext_download_fail", lang, item=target_mcp)
                     )
                     render_banner(msg, level="success" if ok else "error")
                     press_enter_to_continue(t("press_enter", lang))

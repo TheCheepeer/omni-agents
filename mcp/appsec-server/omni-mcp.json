@@ -1,0 +1,15 @@
+{
+  "id": "appsec-server",
+  "name": "AppSec Server (OSV CVEs, CWE & Local Scanners)",
+  "description": "Deterministic AppSec MCP server providing Google OSV CVE lookups, offline-first CWE guidance, and safe local security scanner execution.",
+  "command": "uv",
+  "args": [
+    "run",
+    "--directory",
+    "{server_dir}",
+    "appsec-mcp"
+  ],
+  "env": {
+    "APPSEC_ALLOWED_ROOTS": "{workspace}"
+  }
+}

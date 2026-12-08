@@ -104,15 +104,27 @@ class AntigravityTarget(BaseTarget):
         return True
 
     def clean_workspace(self, target_path: Path, lang: str = "en") -> bool:
+        from omni_agents.core.mcp_sync import clean_target_mcps
+        from .base import load_workspace_state
+
         agents_dir = target_path / ".agents"
         if not agents_dir.exists():
             print(f"  [i] {t_target('antigravity_clean_nothing', lang)}")
             return True
 
+        state = load_workspace_state(target_path)
+        managed_mcps = set(state.get("managed_mcps", [])) | set(
+            state.get("selected_mcps", [])
+        )
+        active = set(state.get("active_targets", []))
+        other_agents_users = (active & {"universal", "codex"})
+
         safe_remove_tree(agents_dir / "agents")
         safe_remove_tree(agents_dir / "rules")
         safe_remove_tree(agents_dir / "skills")
         safe_remove_file(agents_dir / "skills.json")
+        if not other_agents_users:
+            clean_target_mcps(self.target_id, target_path, managed_mcps, lang=lang)
 
         safe_remove_dir_if_empty(agents_dir)
         print(f"  [-] {t_target('antigravity_clean_done', lang)}")

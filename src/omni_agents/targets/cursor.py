@@ -163,12 +163,20 @@ class CursorTarget(BaseTarget):
         return True
 
     def clean_workspace(self, target_path: Path, lang: str = "en") -> bool:
+        from omni_agents.core.mcp_sync import clean_target_mcps
+        from .base import load_workspace_state
+
         cursor_dir = target_path / ".cursor"
         cursorrules_file = target_path / ".cursorrules"
+        state = load_workspace_state(target_path)
+        managed_mcps = set(state.get("managed_mcps", [])) | set(
+            state.get("selected_mcps", [])
+        )
         safe_remove_file(cursorrules_file)
         if cursor_dir.exists():
             safe_remove_tree(cursor_dir / "rules")
             safe_remove_tree(cursor_dir / "skills")
+            clean_target_mcps(self.target_id, target_path, managed_mcps, lang=lang)
             safe_remove_dir_if_empty(cursor_dir)
         print(f"  [-] {t_target('cursor_clean_done', lang)}")
         return True

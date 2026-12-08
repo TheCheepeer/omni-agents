@@ -9,6 +9,7 @@ with built-in fault tolerance and automatic graceful offline mode.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -72,6 +73,7 @@ def fetch_remote_tree(
         "agents": [],
         "rules": [],
         "skills_by_category": {},
+        "mcps": [],
         "raw_entries": {},
     }
 
@@ -117,7 +119,44 @@ def fetch_remote_tree(
                     }
                 )
 
+        # MCP Servers (mcp/<server_id>/omni-mcp.json or mcp/<server_id>/mcp.json)
+        elif path_str.startswith("mcp/") and path_str.endswith(
+            ("/omni-mcp.json", "/mcp.json")
+        ):
+            parts = path_str.split("/")
+            if len(parts) == 3:
+                mcp_id = parts[1]
+                if not any(m["id"] == mcp_id for m in result["mcps"]):
+                    result["mcps"].append(
+                        {"id": mcp_id, "path": path_str, "sha": sha}
+                    )
+
     return result
+
+
+def _compute_mcp_tree_sha(raw_entries: dict[str, str], mcp_id: str) -> str:
+    """Computes a deterministic SHA digest across all downloadable files in mcp/<mcp_id>/."""
+    prefix = f"mcp/{mcp_id}/"
+    relevant = sorted(
+        (p, sha)
+        for p, sha in raw_entries.items()
+        if p.startswith(prefix) and not _is_ignored_mcp_relpath(p[len(prefix) :])
+    )
+    if not relevant:
+        return ""
+    hasher = hashlib.sha256()
+    for path_key, blob_sha in relevant:
+        hasher.update(f"{path_key}:{blob_sha}\n".encode("utf-8"))
+    return hasher.hexdigest()
+
+
+def _is_ignored_mcp_relpath(rel_path: str) -> bool:
+    """Filters out test, cache, and virtualenv files when syncing remote MCP packages."""
+    parts = rel_path.replace("\\", "/").split("/")
+    ignored_dirs = {"tests", "__pycache__", ".venv", "venv", ".pytest_cache"}
+    return any(part in ignored_dirs for part in parts[:-1]) or rel_path.endswith(
+        (".pyc", ".pyo")
+    )
 
 
 def download_remote_file(raw_url: str, dest_path: Path, timeout: float = 3.0) -> bool:
@@ -718,6 +757,42 @@ def install_remote_component(
             return True
         return False
 
+    elif comp_type == "mcp":
+        resolved_tree = tree_data or fetch_remote_tree(config, timeout=max(timeout, 4.0))
+        raw_entries = resolved_tree.get("raw_entries", {}) if resolved_tree else {}
+        mcp_prefix = f"mcp/{item_id}/"
+        files_to_download = sorted(
+            p
+            for p in raw_entries
+            if p.startswith(mcp_prefix)
+            and not _is_ignored_mcp_relpath(p[len(mcp_prefix) :])
+        )
+        if not files_to_download:
+            return False
+
+        dest_root = ext_dir / "mcp" / item_id
+        downloaded_any = False
+        for rel_repo_path in files_to_download:
+            rel_inside = rel_repo_path[len(mcp_prefix) :]
+            dest_file = dest_root / rel_inside
+            url = f"{raw_base}/{rel_repo_path}"
+            if not download_remote_file(url, dest_file, timeout=max(timeout, 5.0)):
+                return False
+            downloaded_any = True
+
+        if not downloaded_any:
+            return False
+
+        key = f"mcp/{item_id}"
+        installed[key] = {
+            "type": "mcp",
+            "id": item_id,
+            "sha": _compute_mcp_tree_sha(raw_entries, item_id),
+            "source_type": "catalog",
+        }
+        save_manifest(ext_dir, manifest)
+        return True
+
     return False
 
 
@@ -762,6 +837,8 @@ def check_all_extensions_updates(
         if source_type == "git":
             branch = info.get("branch")
             new_sha = get_remote_git_commit(source_url, branch=branch, timeout=timeout)
+        elif comp_type == "mcp":
+            new_sha = _compute_mcp_tree_sha(raw_entries, item_id) or None
         else:
             remote_path = key
             if comp_type == "skills" and not remote_path.endswith("SKILL.md"):

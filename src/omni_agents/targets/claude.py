@@ -125,10 +125,18 @@ class ClaudeTarget(BaseTarget):
         return True
 
     def clean_workspace(self, target_path: Path, lang: str = "en") -> bool:
+        from omni_agents.core.mcp_sync import clean_target_mcps
+        from .base import load_workspace_state
+
         claude_md = target_path / "CLAUDE.md"
         claude_dir = target_path / ".claude"
+        state = load_workspace_state(target_path)
+        managed_mcps = set(state.get("managed_mcps", [])) | set(
+            state.get("selected_mcps", [])
+        )
         safe_remove_file(claude_md)
         safe_remove_tree(claude_dir)
+        clean_target_mcps(self.target_id, target_path, managed_mcps, lang=lang)
         print(f"  [-] {t_target('claude_clean_done', lang)}")
         return True
 

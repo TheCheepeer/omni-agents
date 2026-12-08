@@ -9,8 +9,9 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from omni_agents.core.mcp_sync import sync_target_mcps
 from omni_agents.i18n import t
-from omni_agents.targets import get_target, save_workspace_state
+from omni_agents.targets import get_target, load_workspace_state, save_workspace_state
 
 
 def apply_workspace_to_targets(
@@ -21,15 +22,27 @@ def apply_workspace_to_targets(
     selected_agent_ids: list[str],
     selected_rule_ids: list[str],
     selected_skills_dict: dict[str, list[str] | set[str]],
+    selected_mcp_ids: list[str] | None = None,
     lang: str = "en",
 ) -> bool:
-    """Applies rules, agents, and skills across all active target tools."""
+    """Applies rules, agents, skills, and MCP servers across all active target tools."""
     if not active_target_ids:
         print(f"  [!] {t('no_active_tools', lang)}")
         return False
 
+    existing_state = load_workspace_state(target_path)
+    effective_mcp_ids = (
+        list(selected_mcp_ids)
+        if selected_mcp_ids is not None
+        else list(existing_state.get("selected_mcps", []))
+    )
+    previously_managed_mcps = set(existing_state.get("managed_mcps", [])) | set(
+        existing_state.get("selected_mcps", [])
+    )
+
     agents_map = {a["id"]: a for a in scanned["agents"]}
     rules_map = {r["id"]: r for r in scanned["rules"]}
+    mcps_map = {m["id"]: m for m in scanned.get("mcps", [])}
 
     normalized_rule_ids = []
     for rid in selected_rule_ids:
@@ -45,6 +58,8 @@ def apply_workspace_to_targets(
 
     active_agents = [agents_map[aid] for aid in selected_agent_ids if aid in agents_map]
     active_rules = [rules_map[rid] for rid in normalized_rule_ids if rid in rules_map]
+    active_mcps = [mcps_map[mid] for mid in effective_mcp_ids if mid in mcps_map]
+    active_mcp_ids = [m["id"] for m in active_mcps]
 
     skills_by_cat: dict[str, set[str]] = {
         k: set(v) for k, v in selected_skills_dict.items() if v
@@ -69,6 +84,13 @@ def apply_workspace_to_targets(
                     skills_by_cat=skills_by_cat,
                     lang=lang,
                 )
+                sync_target_mcps(
+                    target_id=t_id,
+                    target_path=target_path,
+                    active_mcps=active_mcps,
+                    previously_managed_ids=previously_managed_mcps,
+                    lang=lang,
+                )
             except (OSError, RuntimeError, ValueError, KeyError) as e:
                 print(
                     f"  [x] {t('error_applying', lang, target=adapter.display_name, error=e)}"
@@ -80,6 +102,9 @@ def apply_workspace_to_targets(
         "selected_agents": selected_agent_ids,
         "selected_rules": selected_rule_ids,
         "selected_skills": {k: sorted(v) for k, v in skills_by_cat.items()},
+        "selected_mcps": active_mcp_ids,
+        "managed_mcps": sorted(set(active_mcp_ids)),
+        "tools_configured": True,
     }
     save_workspace_state(target_path, state_to_save)
     return True

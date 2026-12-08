@@ -229,28 +229,29 @@ def ensure_omni_documents_structure() -> tuple[Path, dict[str, Any]]:
 
     # Subdirectories for user custom tools
     custom_dir = base_dir / "custom"
-    for sub in ("agents", "rules", "skills"):
+    for sub in ("agents", "rules", "skills", "mcp"):
         (custom_dir / sub).mkdir(parents=True, exist_ok=True)
 
     custom_readme = custom_dir / "README.md"
     if (
         not custom_readme.exists()
-        or "rules/<profile_name>/AGENTS.md"
+        or "mcp/<server_name>/omni-mcp.json"
         not in custom_readme.read_text(encoding="utf-8", errors="ignore")
     ):
         custom_readme.write_text(
             "# Personal Custom Tools\n\n"
-            "Place your personal subagents, rules, and skills here:\n"
+            "Place your personal subagents, rules, skills, and MCP servers here:\n"
             "- `agents/`: Markdown subagents (`*.md`)\n"
             "- `rules/<profile_name>/AGENTS.md`: Modular rule profiles (or standalone `*.md` rules)\n"
-            "- `skills/<category>/<skill_name>/SKILL.md`: Modular skills\n\n"
+            "- `skills/<category>/<skill_name>/SKILL.md`: Modular skills\n"
+            "- `mcp/<server_name>/omni-mcp.json`: Custom MCP server definitions (or standalone `mcp/*.json`)\n\n"
             "Components placed in this directory take highest priority over core/ext layers and are never overwritten by updates.\n",
             encoding="utf-8",
         )
 
     # Subdirectories for downloaded extensions
     ext_dir = base_dir / "ext"
-    for sub in ("agents", "rules", "skills"):
+    for sub in ("agents", "rules", "skills", "mcp"):
         (ext_dir / sub).mkdir(parents=True, exist_ok=True)
 
     ext_manifest = ext_dir / "manifest.json"

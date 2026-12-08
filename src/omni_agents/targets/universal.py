@@ -140,15 +140,22 @@ class UniversalTarget(BaseTarget):
         return True
 
     def clean_workspace(self, target_path: Path, lang: str = "en") -> bool:
+        from omni_agents.core.mcp_sync import clean_target_mcps
+
         agents_md = target_path / "AGENTS.md"
         safe_remove_file(agents_md)
+        state = load_workspace_state(target_path)
+        managed_mcps = set(state.get("managed_mcps", [])) | set(
+            state.get("selected_mcps", [])
+        )
         if self.skills_rel_dir == ".agents/skills":
-            active = set(load_workspace_state(target_path).get("active_targets", []))
+            active = set(state.get("active_targets", []))
             other_agents_users = (active & {"antigravity", "universal", "codex"}) - {
                 self.target_id
             }
             if not other_agents_users:
                 safe_remove_tree(target_path / ".agents" / "skills")
+                clean_target_mcps(self.target_id, target_path, managed_mcps, lang=lang)
                 safe_remove_dir_if_empty(target_path / ".agents")
         print(f"  [-] {t_target('universal_clean_done', lang)}")
         return True
@@ -186,9 +193,18 @@ class KiroTarget(UniversalTarget):
         return True
 
     def clean_workspace(self, target_path: Path, lang: str = "en") -> bool:
+        from omni_agents.core.mcp_sync import clean_target_mcps
+
         super().clean_workspace(target_path, lang=lang)
+        state = load_workspace_state(target_path)
+        managed_mcps = set(state.get("managed_mcps", [])) | set(
+            state.get("selected_mcps", [])
+        )
         kiro_dir = target_path / ".kiro"
-        safe_remove_tree(kiro_dir)
+        safe_remove_tree(kiro_dir / "skills")
+        clean_target_mcps(self.target_id, target_path, managed_mcps, lang=lang)
+        safe_remove_dir_if_empty(kiro_dir / "settings")
+        safe_remove_dir_if_empty(kiro_dir)
         print(f"  [-] {t_target('kiro_clean_done', lang)}")
         return True
 
@@ -225,9 +241,16 @@ class OpenCodeTarget(UniversalTarget):
         return True
 
     def clean_workspace(self, target_path: Path, lang: str = "en") -> bool:
+        from omni_agents.core.mcp_sync import clean_target_mcps
+
         super().clean_workspace(target_path, lang=lang)
+        state = load_workspace_state(target_path)
+        managed_mcps = set(state.get("managed_mcps", [])) | set(
+            state.get("selected_mcps", [])
+        )
         opencode_dir = target_path / ".opencode"
         safe_remove_tree(opencode_dir)
+        clean_target_mcps(self.target_id, target_path, managed_mcps, lang=lang)
         print(f"  [-] {t_target('opencode_clean_done', lang)}")
         return True
 

@@ -17,6 +17,7 @@ from omni_agents.commands.ext_cmd import (
 )
 from omni_agents.commands.list_cmd import (
     list_agents,
+    list_mcps,
     list_rules,
     list_skills,
     list_tools,
@@ -30,6 +31,7 @@ __all__ = [
     "install_extension",
     "list_agents",
     "list_extensions",
+    "list_mcps",
     "list_rules",
     "list_skills",
     "list_tools",

@@ -44,6 +44,7 @@ def select_component_source(
         "agents": t("menu_agents", lang).lstrip("[0123456789] ").strip(),
         "rules": t("menu_rules", lang).lstrip("[0123456789] ").strip(),
         "skills": t("menu_skills", lang).lstrip("[0123456789] ").strip(),
+        "mcps": t("menu_mcps", lang).lstrip("[0123456789] ").strip(),
     }
     type_display = type_label_map.get(component_type, component_type)
 
@@ -56,6 +57,8 @@ def select_component_source(
         if component_type == "skills":
             skills_cat = data.get("skills_by_category", {})
             return sum(len(v) for v in skills_cat.values())
+        if component_type == "mcps":
+            return len(data.get("mcps", []))
         return 0
 
     repo_count = _get_count("repo")
@@ -63,10 +66,11 @@ def select_component_source(
     custom_count = _get_count("custom")
     all_count = _get_count("merged")
 
+    folder_name = "mcp" if component_type == "mcps" else component_type
     custom_subpath = (
-        (omni_docs_dir / "custom" / component_type)
+        (omni_docs_dir / "custom" / folder_name)
         if omni_docs_dir
-        else Path.home() / "Documents" / "omni-agents" / "custom" / component_type
+        else Path.home() / "Documents" / "omni-agents" / "custom" / folder_name
     )
 
     while True:
@@ -184,6 +188,8 @@ def select_component_source(
                     if component_type == "agents"
                     else "no_rules_found"
                     if component_type == "rules"
+                    else "no_mcps_found"
+                    if component_type == "mcps"
                     else "no_skills_found"
                 )
                 render_banner(t(fallback_key, lang), level="warning")

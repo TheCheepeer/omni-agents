@@ -28,6 +28,7 @@ from omni_agents.commands.ext_cmd import (
 )
 from omni_agents.commands.list_cmd import (
     list_agents,
+    list_mcps,
     list_rules,
     list_skills,
     list_tools,
@@ -119,6 +120,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Skill ID(s) or categories to activate in workspace (comma-separated: e.g. 'testing,git/commit-helper' or 'all', 'none')",
     )
     parser.add_argument(
+        "-m",
+        "--mcp",
+        "--mcps",
+        dest="mcps",
+        default=None,
+        help="MCP server ID(s) to configure in workspace (comma-separated: e.g. 'appsec-server' or 'all', 'none')",
+    )
+    parser.add_argument(
         "--sync",
         action="store_true",
         help="Executes fast synchronization in target workspace without interactive menu",
@@ -166,6 +175,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--list-skills",
         action="store_true",
         help="Lists available modular skills by category and exits",
+    )
+    parser.add_argument(
+        "--list-mcps",
+        action="store_true",
+        help="Lists available MCP servers and exits",
     )
     parser.add_argument(
         "--list-workspaces",
@@ -307,6 +321,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         args.list_agents
         or args.list_rules
         or args.list_skills
+        or args.list_mcps
         or args.list_workspaces
         or args.open_folder
         or args.ext_list
@@ -320,6 +335,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         or args.is_global
         or args.agents is not None
         or args.skills is not None
+        or args.mcps is not None
         or args.rule_profile is not None
     )
 
@@ -364,6 +380,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.list_skills:
         list_skills(scanned)
+        return 0
+
+    if args.list_mcps:
+        list_mcps(scanned)
         return 0
 
     if args.list_workspaces:
@@ -421,6 +441,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         or args.clean
         or args.agents is not None
         or args.skills is not None
+        or args.mcps is not None
         or (args.rule_profile is not None and not args.is_global)
     )
     if target_path is None and has_inline_action and not args.is_global:
@@ -465,6 +486,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             repo_root=repo_root,
             current_lang=current_lang,
             app_config=app_config,
+            mcps_arg=args.mcps,
         )
         return 0
 
