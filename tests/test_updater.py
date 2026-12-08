@@ -27,12 +27,14 @@ class TestUpdaterCommands(unittest.TestCase):
                 patch.object(updater.sys, "prefix", str(prefix)),
                 patch("omni_agents.updater.shutil.which", return_value="/usr/bin/uv"),
             ):
-                cmd, _ = updater._build_upgrade_command("pypi")
-                if sys.platform.startswith("win"):
-                    self.assertEqual(cmd[:4], ["uv", "pip", "install", "--python"])
-                else:
+                with patch.object(updater.sys, "platform", "win32"):
+                    win_cmd, _ = updater._build_upgrade_command("pypi")
+                    self.assertEqual(win_cmd[:4], ["uv", "pip", "install", "--python"])
+
+                with patch.object(updater.sys, "platform", "linux"):
+                    posix_cmd, _ = updater._build_upgrade_command("pypi")
                     self.assertEqual(
-                        cmd[:4], ["uv", "tool", "upgrade", "omni-agents-cli"]
+                        posix_cmd[:4], ["uv", "tool", "upgrade", "omni-agents-cli"]
                     )
 
     def test_build_upgrade_command_detects_pipx_metadata(self) -> None:
@@ -86,7 +88,7 @@ class TestGitUpdateDetection(unittest.TestCase):
 
 
 class TestRelaunchAndCliFlow(unittest.TestCase):
-    def test_relaunch_cli_preserves_args_and_prevents_loop(self) -> None:
+    def test_relaunch_cli_preserves_args_and_prevents_loop_windows(self) -> None:
         captured: list[list[str]] = []
 
         def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
@@ -94,7 +96,7 @@ class TestRelaunchAndCliFlow(unittest.TestCase):
             return subprocess.CompletedProcess(cmd, 0)
 
         with (
-            patch.object(updater.os, "name", "nt"),
+            patch.object(updater.sys, "platform", "win32"),
             patch("omni_agents.updater.subprocess.run", side_effect=fake_run),
         ):
             rc = updater.relaunch_cli(["/path/to/proj", "--lang", "pt", "--update"])
@@ -104,6 +106,25 @@ class TestRelaunchAndCliFlow(unittest.TestCase):
         self.assertEqual(
             captured[0][1:],
             ["-m", "omni_agents", "/path/to/proj", "--lang", "pt", "--no-update-check"],
+        )
+
+    def test_relaunch_cli_preserves_args_and_prevents_loop_posix(self) -> None:
+        captured: list[tuple[str, list[str]]] = []
+
+        def fake_execv(executable: str, args: list[str]) -> None:
+            captured.append((executable, args))
+
+        with (
+            patch.object(updater.sys, "platform", "linux"),
+            patch("omni_agents.updater.os.execv", side_effect=fake_execv),
+        ):
+            rc = updater.relaunch_cli(["/path/to/proj", "--no-update-check"])
+
+        self.assertEqual(rc, 0)
+        self.assertEqual(len(captured), 1)
+        self.assertEqual(
+            captured[0][1][1:],
+            ["-m", "omni_agents", "/path/to/proj", "--no-update-check"],
         )
 
     def test_cli_accepting_upgrade_relaunches_without_entering_old_loop(self) -> None:
