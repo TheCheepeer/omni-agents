@@ -34,11 +34,25 @@ def show_info(
     print(f"  Default Language: {app_config.get('language', 'en')}")
 
 
-def run_update(is_dev: bool, current_lang: str) -> None:
+def run_update(
+    is_dev: bool,
+    current_lang: str,
+    repo_root: Path | None = None,
+) -> bool:
     """Checks for newer releases and executes self-upgrade."""
     print(f"\n{t('update_checking', current_lang, version=__version__)}")
-    up_info = check_for_updates(current_version=__version__, is_dev=is_dev, timeout=3.0)
+    up_info = check_for_updates(
+        current_version=__version__,
+        is_dev=is_dev,
+        timeout=3.0,
+        repo_root=repo_root,
+    )
     if up_info:
-        prompt_and_upgrade(up_info, lang=current_lang)
-    else:
-        print(f"\n{t('update_up_to_date', current_lang)}")
+        return prompt_and_upgrade(
+            up_info,
+            lang=current_lang,
+            repo_root=repo_root,
+            relaunch=False,
+        )
+    print(f"\n{t('update_up_to_date', current_lang)}")
+    return False

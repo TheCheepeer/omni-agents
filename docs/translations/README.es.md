@@ -52,9 +52,12 @@ omni-agents/
 │           ├── cursor.py                # Adaptador para Cursor IDE (.cursor/rules/*.mdc)
 │           ├── copilot.py               # Adaptador para GitHub Copilot
 │           └── universal.py             # Adaptador para Universal, Kiro, OpenCode y Codex
+├── mcp/                                 # Servidores MCP opcionales e independientes
+│   └── appsec-server/                   # Servidor MCP de AppSec (CVEs OSV, CWE, escáneres locales)
 ├── tests/                               # Suite de pruebas unitarias automatizadas
 ├── skills/
-│   ├── global/                      # GLOBAL CORE (~800 tokens) - Esenciales para todos los proyectos
+│   ├── global/                      # GLOBAL CORE - Esenciales para todos los proyectos
+│   │   ├── appsec-guardrails/       # Guardrails OWASP Top 10, SAMM, CWE/CVE y activadores MCP
 │   │   ├── coding-standards/        # Excelencia técnica, Clean Code y patrones de ingeniería
 │   │   ├── comunicacao-clara/       # Comunicación clara, explicaciones paso a paso y síntesis
 │   │   ├── grug-brained-dev/        # Mentalidad anti-sobreingeniería y simplicidad radical
@@ -80,7 +83,7 @@ omni-agents/
 
 - `accessibility-reviewer.md`: Especialista en accesibilidad digital (a11y), directrices WCAG 2.1/2.2 (A, AA, AAA) y patrones WAI-ARIA.
 - `code-reviewer.md`: Análisis estático de código, Clean Code, legibilidad y solidez arquitectónica.
-- `security-auditor.md`: Auditoría de seguridad ofensiva/defensiva en aplicaciones, OWASP Top 10 y prácticas de código seguro.
+- `security-auditor.md`: Especialista en AppSec que cubre OWASP Top 10, OWASP SAMM, CWE y verificación de CVEs, integrado con la skill `appsec-guardrails` y el servidor MCP `appsec-server`.
 
 ### 2. Perfiles de Reglas (`rules/`)
 
@@ -93,8 +96,12 @@ Organizados en carpetas modulares por perfil, conteniendo cada una su archivo de
 
 Para optimizar el consumo de tokens y evitar dudas en los modelos al seleccionar herramientas:
 
-1. **Global Core (`skills/global/`):** 5 skills esenciales que establecen el comportamiento fundamental de pair programming en cualquier proyecto (~800 tokens en total).
+1. **Global Core (`skills/global/`):** 6 skills esenciales que establecen el comportamiento fundamental de pair programming y guardrails de AppSec en cualquier proyecto.
 2. **Biblioteca Bajo Demanda (`skills/{planning,docs,frontend,meta,stacks}/`):** Skills especializadas que se vinculan selectivamente solo en repositorios donde sean pertinentes.
+
+### 4. Servidores MCP Independientes (`mcp/`)
+
+- [`mcp/appsec-server/`](../../mcp/appsec-server/README.md): Servidor MCP opcional en Python (`omni-appsec-mcp`) que provee consultas deterministas de CVEs en Google OSV (`lookup_osv_vulnerabilities`, `lookup_osv_batch`), guía offline-first de CWE (`get_cwe_guidance`) y ejecución segura con `shell=False` de escáneres locales (`run_local_security_audit` para `trivy`, `pip-audit`, `npm audit` y `semgrep`).
 
 ---
 

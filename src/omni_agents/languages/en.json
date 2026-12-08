@@ -67,6 +67,7 @@
         "repo_label": "Repository",
         "update_available_prompt": "\n[!] New version available: {new} (current: {current})\n    Would you like to upgrade now? [Y/n]: ",
         "update_success": "[OK] Upgrade completed successfully! Please restart 'omni-agents'.",
+        "update_relaunching": "[OK] Upgrade completed! Opening the new version...",
         "update_failed": "[x] Failed to execute automatic upgrade.",
         "update_executing": "Executing '{cmd}'...",
         "update_checking": "Checking for updates for omni-agents (v{version})...",

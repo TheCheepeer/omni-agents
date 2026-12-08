@@ -52,9 +52,12 @@ omni-agents/
 │           ├── cursor.py                # Cursor IDE adapter (.cursor/rules/*.mdc)
 │           ├── copilot.py               # GitHub Copilot adapter
 │           └── universal.py             # Universal, Kiro, OpenCode, and Codex adapter
+├── mcp/                                 # Optional standalone MCP servers
+│   └── appsec-server/                   # AppSec MCP server (OSV CVEs, CWE guidance, local scanners)
 ├── tests/                               # Automated unit test suite
 ├── skills/
-│   ├── global/                      # GLOBAL CORE (~800 tokens) - Essential for all projects
+│   ├── global/                      # GLOBAL CORE - Essential for all projects
+│   │   ├── appsec-guardrails/       # OWASP Top 10, SAMM, CWE/CVE guardrails and MCP triggers
 │   │   ├── coding-standards/        # Technical excellence, Clean Code, and engineering patterns
 │   │   ├── comunicacao-clara/       # Clear, unpacked communication and concise synthesis
 │   │   ├── grug-brained-dev/        # Anti-overengineering and simplicity mindset
@@ -80,7 +83,7 @@ omni-agents/
 
 - `accessibility-reviewer.md`: Digital accessibility (a11y) specialist covering WCAG 2.1/2.2 (A, AA, AAA) and WAI-ARIA guidelines.
 - `code-reviewer.md`: Static code analysis, Clean Code, readability, and solid architecture reviewer.
-- `security-auditor.md`: Application security specialist covering OWASP Top 10 and secure coding practices.
+- `security-auditor.md`: Application security specialist covering OWASP Top 10, OWASP SAMM, CWE, and CVE verification with `appsec-guardrails` and `appsec-server` MCP integration.
 
 ### 2. Rule Profiles (`rules/`)
 
@@ -93,8 +96,12 @@ Organized into dedicated profile folders, each containing its own `AGENTS.md` co
 
 To optimize token consumption and prevent model choice hesitation:
 
-1. **Global Core (`skills/global/`):** 5 essential skills establishing foundational pair-programming behavior across any project (~800 tokens total).
+1. **Global Core (`skills/global/`):** 6 essential skills establishing foundational pair-programming behavior and AppSec guardrails across any project.
 2. **On-Demand Library (`skills/{planning,docs,frontend,meta,stacks}/`):** Specialized skills selectively mounted only in relevant repositories.
+
+### 4. Standalone MCP Servers (`mcp/`)
+
+- [`mcp/appsec-server/`](mcp/appsec-server/README.md): Optional Python MCP server (`omni-appsec-mcp`) providing deterministic Google OSV CVE lookups (`lookup_osv_vulnerabilities`, `lookup_osv_batch`), offline-first CWE remediation guidance (`get_cwe_guidance`), and safe `shell=False` local scanner execution (`run_local_security_audit` for `trivy`, `pip-audit`, `npm audit`, and `semgrep`).
 
 ---
 
