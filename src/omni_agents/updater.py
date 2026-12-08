@@ -297,7 +297,7 @@ def relaunch_cli(raw_args: Sequence[str] = ()) -> int:
             return 1
         cmd = [fallback_bin, *relaunch_args]
 
-    if os.name == "nt":
+    if sys.platform.startswith("win"):
         proc = subprocess.run(cmd, check=False)
         return proc.returncode
 
